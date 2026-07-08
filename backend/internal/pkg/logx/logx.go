@@ -57,6 +57,11 @@ func IsDebug() bool {
 	return current <= LevelDebug
 }
 
+// Enabled 当前配置是否允许输出该级别日志
+func Enabled(level Level) bool {
+	return current <= level
+}
+
 func Debugf(format string, args ...any) {
 	if current > LevelDebug {
 		return

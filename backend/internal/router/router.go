@@ -16,15 +16,23 @@ import (
 	openh "jarvis-core/backend/internal/handler/openplatform"
 	schedh "jarvis-core/backend/internal/handler/scheduler"
 	"jarvis-core/backend/internal/handler/system"
-	"jarvis-core/backend/internal/schedulerclient"
 	"jarvis-core/backend/internal/middleware"
+	"jarvis-core/backend/internal/pkg/logx"
+	"jarvis-core/backend/internal/schedulerclient"
 	"jarvis-core/backend/internal/model"
 	storagesvc "jarvis-core/backend/internal/service/storage"
 	opsvc "jarvis-core/backend/internal/service/openplatform"
 )
 
 func Setup(cfg *config.Config, app *database.App) *gin.Engine {
-	r := gin.Default()
+	if logx.IsDebug() {
+		gin.SetMode(gin.DebugMode)
+	} else {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	r := gin.New()
+	r.Use(middleware.AccessLogger(), gin.Recovery())
 	r.Use(func(c *gin.Context) {
 		c.Header("Access-Control-Allow-Origin", "*")
 		c.Header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
