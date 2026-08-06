@@ -30,7 +30,7 @@ export interface AsyncRouteItem {
   breadcrumb: boolean
   /** 子菜单 */
   children: AsyncRouteItem[]
-  /** 组件路径：`Layout` 表示布局容器，否则为 `views` 下的相对路径（如 `crud/index`） */
+  /** 组件路径：`Layout` 表示布局容器，否则为 `views` 下的相对路径（如 `system/user/index`） */
   component: string
   /** 是否在侧边栏隐藏 */
   hidden: boolean
@@ -69,13 +69,13 @@ const Layout = DEFAULT_LAYOUT
 
 /**
  * Vite 构建时收集的视图组件懒加载函数
- * key 形如 `@/views/crud/index.vue`
+ * key 形如 `@/views/system/user/index.vue`
  */
 const modules = import.meta.glob('@/views/**/*.vue')
 
 /**
  * 视图路径 → 懒加载函数的映射表
- * key 为去掉 `views/` 前缀与 `.vue` 后缀的相对路径，如 `crud/index`
+ * key 为去掉 `views/` 前缀与 `.vue` 后缀的相对路径，如 `system/user/index`
  */
 const viewPathMap = new Map<string, () => Promise<any>>()
 

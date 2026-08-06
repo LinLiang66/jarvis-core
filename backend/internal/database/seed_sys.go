@@ -138,17 +138,6 @@ func seedMenuTree(createDir func(m model.SysMenu, children []model.SysMenu) erro
 	); err != nil {
 		return err
 	}
-	if err := createDir(
-		model.SysMenu{Type: 1, Title: "示例业务", Path: "/crud", Component: "Layout", Redirect: "/crud/index", Icon: "Document", Sort: 8, AlwaysShow: true},
-		[]model.SysMenu{
-			{Type: 2, Title: "学生管理", Path: "/crud/index", Component: "crud/index", Permission: "crud", Sort: 1, KeepAlive: true},
-			{Type: 3, Title: "新增", Path: "/crud/btn/add", Component: "", Permission: "crud:add", Sort: 1, Hidden: true},
-			{Type: 3, Title: "编辑", Path: "/crud/btn/edit", Component: "", Permission: "crud:edit", Sort: 2, Hidden: true},
-			{Type: 3, Title: "删除", Path: "/crud/btn/delete", Component: "", Permission: "crud:delete", Sort: 3, Hidden: true},
-		},
-	); err != nil {
-		return err
-	}
 	return createDir(
 		model.SysMenu{Type: 1, Title: "系统管理", Path: "/system", Component: "Layout", Redirect: "/system/user", Icon: "Setting", Sort: 10, AlwaysShow: true},
 		[]model.SysMenu{
@@ -170,7 +159,6 @@ func migrateSys(ctx context.Context, s *store.Stores) error {
 		func() error { return s.SysDict.AutoMigrate(ctx) },
 		func() error { return s.SysStorage.AutoMigrate(ctx) },
 		func() error { return s.SysFile.AutoMigrate(ctx) },
-		func() error { return s.BizStudent.AutoMigrate(ctx) },
 		func() error { return s.OpenApp.AutoMigrate(ctx) },
 		func() error { return s.OpenAPIStat.AutoMigrate(ctx) },
 		func() error { return s.OpenAPIAction.AutoMigrate(ctx) },

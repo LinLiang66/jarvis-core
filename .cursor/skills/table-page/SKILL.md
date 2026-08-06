@@ -1,14 +1,14 @@
 ---
 name: table-page
 description: >-
-  基于 views/crud 规范，使用 GiPageLayout、GiForm、GiTable、GiDialog、useTable、FormDialog
+  基于 system/user 等标准列表页规范，使用 GiPageLayout、GiForm、GiTable、GiDialog、useTable、FormDialog
   生成 GI Element Plus Admin 表格/CRUD 列表页。适用于新建列表页、表格页、CRUD 页面、搜索表单、分页表格或
   frontend/web 中的新增/编辑弹窗。
 ---
 
 # GI Admin 表格页（CRUD List Page）
 
-参考实现：`frontend/web/src/views/crud/index.vue`、`FormDialog.vue`、`apis/student.ts`、`hooks/useTable.ts`。
+参考实现：`frontend/web/src/views/system/user/index.vue`、`FormDialog.vue`、`apis/user.ts`、`hooks/useTable.ts`。
 
 ## 文件结构
 
@@ -22,7 +22,7 @@ src/views/{module}/
 src/apis/{module}.ts # 类型 + 列表/详情/增删改 API
 ```
 
-路由组件路径与 `views` 目录一致，例如 `crud/index` → `views/crud/index.vue`。
+路由组件路径与 `views` 目录一致，例如 `system/user/index` → `views/system/user/index.vue`。
 
 ## 技术栈约定
 
@@ -316,7 +316,7 @@ defineExpose({ openAdd, openEdit })
 
 | 文件 | 说明 |
 |------|------|
-| `views/crud/index.vue` | 标准列表页 |
-| `views/crud/FormDialog.vue` | 标准表单弹窗 |
-| `apis/student.ts` | API 与枚举 |
+| `views/system/user/index.vue` | 标准列表页 |
+| `views/system/user/FormDialog.vue` | 标准表单弹窗 |
+| `apis/user.ts` | API 与类型 |
 | `hooks/useTable.ts` | 表格 Hook 完整 API |

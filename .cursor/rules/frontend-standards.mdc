@@ -35,15 +35,15 @@ src/views/{module}/FormDialog.vue # 新增/编辑弹窗（有表单时必建）
 src/apis/{module}.ts              # 类型定义 + CRUD API
 ```
 
-路由组件路径与 `views` 目录一致，例如 `crud/index` → `views/crud/index.vue`。
+路由组件路径与 `views` 目录一致，例如 `system/user/index` → `views/system/user/index.vue`。
 
 ## CRUD 列表页（强制遵循）
 
 新建/修改表格页时，**必须**参考并遵循：
 
-- 参考实现：`frontend/web/src/views/crud/index.vue`、`FormDialog.vue`
+- 参考实现：`frontend/web/src/views/system/user/index.vue`、`FormDialog.vue`
 - Hook：`@/hooks/useTable`
-- API 模板：`frontend/web/src/apis/student.ts`
+- API 模板：`frontend/web/src/apis/user.ts`
 - 详细步骤：读取并遵循 `.cursor/skills/table-page/SKILL.md`
 
 核心结构：

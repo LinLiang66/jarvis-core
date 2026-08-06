@@ -14,5 +14,4 @@ func Register(rg *gin.RouterGroup, app *database.App, cfg *config.Config) {
 	NewDictHandler(app).Register(rg)
 	NewStorageHandler(app, cfg).Register(rg)
 	NewFileHandler(app, cfg).Register(rg)
-	NewStudentHandler(app).Register(rg)
 }

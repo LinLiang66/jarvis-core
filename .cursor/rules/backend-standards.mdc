@@ -67,7 +67,6 @@ backend/
 | `/api/v1/role/*` | 角色管理 |
 | `/api/v1/menu/*` | 菜单管理 |
 | `/api/v1/dict/*` | 字典管理 |
-| `/api/v1/student/*` | 示例 CRUD |
 | `/api/v1/tool/*` | Agent 工具管理（启停/CRUD） |
 | `/api/v1/llm/chat` | LLM 对话（`protocol=json` 经典 / `protocol=a2ui` 流式组件） |
 | `/api/v1/llm/sessions/*` | 会话与 A2UI 专用流式接口 |
