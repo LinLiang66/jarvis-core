@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { Icon } from '@iconify/vue'
 
 defineOptions({ name: 'QuickActionCard' })
@@ -6,12 +6,12 @@ defineOptions({ name: 'QuickActionCard' })
 const router = useRouter()
 
 const quickActions = [
-  { label: '工作台', icon: 'icon-park-outline:dashboard-one', color: '#3491fa', path: '/dashboard' },
-  { label: '用户管理', icon: 'icon-park-outline:user', color: '#3491fa', path: '/system/user' },
-  { label: '角色管理', icon: 'icon-park-outline:permissions', color: '#3491fa', path: '/system/role' },
-  { label: '应用管理', icon: 'icon-park-outline:application', color: '#3491fa', path: '/openplatform/app' },
-  { label: '接口管理', icon: 'icon-park-outline:api', color: '#3491fa', path: '/openplatform/api' },
-  { label: '接口文档', icon: 'icon-park-outline:doc-detail', color: '#3491fa', path: '/openplatform/docs' },
+  { label: '主控台', icon: 'icon-park-outline:dashboard-one', color: '#3491fa', path: '/dashboard' },
+  { label: '列表', icon: 'icon-park-outline:list', color: '#3491fa', path: '/crud/index' },
+  { label: '表单', icon: 'icon-park-outline:form-one', color: '#3491fa', path: '/crud/index' },
+  { label: '权限管理', icon: 'icon-park-outline:permissions', color: '#3491fa', path: '/system/role' },
+  { label: '系统管理', icon: 'icon-park-outline:setting-two', color: '#3491fa', path: '/system/user' },
+  { label: '消息', icon: 'icon-park-outline:remind', color: '#3491fa', path: '/dashboard' },
 ]
 
 function handleQuickAction(path: string) {

@@ -254,12 +254,6 @@ func seedMenusOnly(ctx context.Context, s *store.Stores) error {
 
 func seedMenuTree(createDir func(m model.SysMenu, children []model.SysMenu) error) error {
 	if err := createDir(
-		model.SysMenu{Type: 1, Title: "工作台", Path: "/dashboard", Component: "Layout", Redirect: "/dashboard/index", Icon: "HomeFilled", Sort: 1, Affix: true},
-		[]model.SysMenu{{Type: 2, Title: "工作台", Path: "/dashboard/index", Component: "dashboard/index", Icon: "HomeFilled", Sort: 1, KeepAlive: true, Affix: true}},
-	); err != nil {
-		return err
-	}
-	if err := createDir(
 		model.SysMenu{Type: 1, Title: "开放平台", Path: "/openplatform", Component: "Layout", Redirect: "/openplatform/app", Icon: "Connection", Sort: 5, AlwaysShow: true},
 		[]model.SysMenu{
 			{Type: 2, Title: "应用管理", Path: "/openplatform/app", Component: "openplatform/app/index", Permission: "openapp:query", Sort: 1, KeepAlive: true},

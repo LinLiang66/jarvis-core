@@ -9,6 +9,7 @@ type Stores struct {
 	SysDict       *SysDictRepository
 	SysStorage    *SysStorageRepository
 	SysFile       *SysFileRepository
+	BizStudent    *BizStudentRepository
 	OpenApp       *OpenAppRepository
 	OpenAPIStat   *OpenAPIStatRepository
 	OpenAPIAction *OpenAPIActionRepository
@@ -22,6 +23,7 @@ func NewStores(db *gorm.DB) *Stores {
 		SysDict:       NewSysDictRepository(db),
 		SysStorage:    NewSysStorageRepository(db),
 		SysFile:       NewSysFileRepository(db),
+		BizStudent:    NewBizStudentRepository(db),
 		OpenApp:       NewOpenAppRepository(db),
 		OpenAPIStat:   NewOpenAPIStatRepository(db),
 		OpenAPIAction: NewOpenAPIActionRepository(db),

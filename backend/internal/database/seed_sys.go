@@ -119,12 +119,6 @@ func seedMenusOnly(ctx context.Context, s *store.Stores) error {
 
 func seedMenuTree(createDir func(m model.SysMenu, children []model.SysMenu) error) error {
 	if err := createDir(
-		model.SysMenu{Type: 1, Title: "工作台", Path: "/dashboard", Component: "Layout", Redirect: "/dashboard/index", Icon: "HomeFilled", Sort: 1, Affix: true},
-		[]model.SysMenu{{Type: 2, Title: "工作台", Path: "/dashboard/index", Component: "dashboard/index", Icon: "HomeFilled", Sort: 1, KeepAlive: true, Affix: true}},
-	); err != nil {
-		return err
-	}
-	if err := createDir(
 		model.SysMenu{Type: 1, Title: "开放平台", Path: "/openplatform", Component: "Layout", Redirect: "/openplatform/app", Icon: "Connection", Sort: 5, AlwaysShow: true},
 		[]model.SysMenu{
 			{Type: 2, Title: "应用管理", Path: "/openplatform/app", Component: "openplatform/app/index", Permission: "openapp:query", Sort: 1, KeepAlive: true},
@@ -140,6 +134,17 @@ func seedMenuTree(createDir func(m model.SysMenu, children []model.SysMenu) erro
 		[]model.SysMenu{
 			{Type: 2, Title: "任务管理", Path: "/scheduler/job", Component: "scheduler/job/index", Permission: "scheduler:job:query", Sort: 1, KeepAlive: true},
 			{Type: 2, Title: "执行记录", Path: "/scheduler/instance", Component: "scheduler/instance/index", Permission: "scheduler:instance:query", Sort: 2, KeepAlive: true},
+		},
+	); err != nil {
+		return err
+	}
+	if err := createDir(
+		model.SysMenu{Type: 1, Title: "示例业务", Path: "/crud", Component: "Layout", Redirect: "/crud/index", Icon: "Document", Sort: 8, AlwaysShow: true},
+		[]model.SysMenu{
+			{Type: 2, Title: "学生管理", Path: "/crud/index", Component: "crud/index", Permission: "crud", Sort: 1, KeepAlive: true},
+			{Type: 3, Title: "新增", Path: "/crud/btn/add", Component: "", Permission: "crud:add", Sort: 1, Hidden: true},
+			{Type: 3, Title: "编辑", Path: "/crud/btn/edit", Component: "", Permission: "crud:edit", Sort: 2, Hidden: true},
+			{Type: 3, Title: "删除", Path: "/crud/btn/delete", Component: "", Permission: "crud:delete", Sort: 3, Hidden: true},
 		},
 	); err != nil {
 		return err
@@ -165,6 +170,7 @@ func migrateSys(ctx context.Context, s *store.Stores) error {
 		func() error { return s.SysDict.AutoMigrate(ctx) },
 		func() error { return s.SysStorage.AutoMigrate(ctx) },
 		func() error { return s.SysFile.AutoMigrate(ctx) },
+		func() error { return s.BizStudent.AutoMigrate(ctx) },
 		func() error { return s.OpenApp.AutoMigrate(ctx) },
 		func() error { return s.OpenAPIStat.AutoMigrate(ctx) },
 		func() error { return s.OpenAPIAction.AutoMigrate(ctx) },

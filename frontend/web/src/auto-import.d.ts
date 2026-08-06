@@ -215,6 +215,7 @@ declare global {
   const useFileSystemAccess: typeof import('@vueuse/core').useFileSystemAccess
   const useFocus: typeof import('@vueuse/core').useFocus
   const useFocusWithin: typeof import('@vueuse/core').useFocusWithin
+  const useFormDialog: typeof import('./hooks/useFormDialog').useFormDialog
   const useFps: typeof import('@vueuse/core').useFps
   const useFullscreen: typeof import('@vueuse/core').useFullscreen
   const useGamepad: typeof import('@vueuse/core').useGamepad
@@ -349,6 +350,9 @@ declare global {
   // @ts-ignore
   export type { EntityId } from './utils/id'
   import('./utils/id')
+  // @ts-ignore
+  export type { UseFormDialogSubmitContext, UseFormDialogOptions } from './hooks/useFormDialog'
+  import('./hooks/useFormDialog')
   // @ts-ignore
   export type { DeleteOptions } from './hooks/useTable'
   import('./hooks/useTable')

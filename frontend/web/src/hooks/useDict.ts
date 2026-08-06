@@ -78,16 +78,6 @@ export function getDictLabel(options: DictOption[], value: string | undefined) {
   return options.find(o => o.value === value)?.label ?? value
 }
 
-/** 单字典码兼容旧用法：useDict('STATUS') → getLabel */
-export function useDictLabel(code: string) {
-  const codes = [code] as const
-  const { dictData, loading, load } = useDict(codes)
-  const getLabel = (value: string | undefined) =>
-    getDictLabel(dictData.value[code as typeof codes[number]], value)
-  const options = computed(() => dictData.value[code as typeof codes[number]] ?? [])
-  return { options, getLabel, dictData, loading, load }
-}
-
 /** 清除字典缓存（不传 code 则清空全部） */
 export function clearDictCache(code?: string) {
   if (code) {

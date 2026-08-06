@@ -159,5 +159,18 @@ func incrementalMenuPatches() []menuPatch {
 				{Type: 2, Title: "文件管理", Name: "文件管理", Path: "/system/file", Component: "system/file/index", Permission: "module_system:file:query", Sort: 6, KeepAlive: true},
 			},
 		},
+		{
+			Dir: model.SysMenu{
+				Type: 1, Title: "示例业务", Name: "示例业务", Path: "/crud",
+				Component: "Layout", Redirect: "/crud/index", Icon: "Document",
+				Sort: 8, AlwaysShow: true,
+			},
+			Children: []model.SysMenu{
+				{Type: 2, Title: "学生管理", Name: "学生管理", Path: "/crud/index", Component: "crud/index", Permission: "crud", Sort: 1, KeepAlive: true},
+				{Type: 3, Title: "新增", Name: "新增", Path: "/crud/btn/add", Component: "", Permission: "crud:add", Sort: 1, Hidden: true},
+				{Type: 3, Title: "编辑", Name: "编辑", Path: "/crud/btn/edit", Component: "", Permission: "crud:edit", Sort: 2, Hidden: true},
+				{Type: 3, Title: "删除", Name: "删除", Path: "/crud/btn/delete", Component: "", Permission: "crud:delete", Sort: 3, Hidden: true},
+			},
+		},
 	}
 }
