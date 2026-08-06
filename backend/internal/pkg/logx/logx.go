@@ -2,6 +2,7 @@ package logx
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"strings"
 )
@@ -88,6 +89,21 @@ func Errorf(format string, args ...any) {
 		return
 	}
 	log.Printf("[ERROR] "+format, args...)
+}
+
+const logContentMaxLen = 300
+
+// TruncateForLog 按 rune 截断日志内容，超过 max 时只保留前 max 并标注总长度。
+// max<=0 时使用默认 300。避免按字节切开多字节中文，也避免单条日志过大。
+func TruncateForLog(s string, max int) string {
+	if max <= 0 {
+		max = logContentMaxLen
+	}
+	runes := []rune(s)
+	if len(runes) <= max {
+		return s
+	}
+	return fmt.Sprintf("%s...(truncated, total=%d)", string(runes[:max]), len(runes))
 }
 
 // JSON 格式化对象为 JSON 字符串

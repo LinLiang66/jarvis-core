@@ -24,7 +24,9 @@ import (
 	opsvc "jarvis-core/backend/internal/service/openplatform"
 )
 
-func Setup(cfg *config.Config, app *database.App) *gin.Engine {
+// Setup 装配路由；ctx 用于 CallLogBuffer / StatSync 可取消退出。
+// 返回的 shutdown 应在 HTTP Shutdown 之后调用：取消 ctx → Wait/Flush 调用日志 → Flush 统计/配额。
+func Setup(ctx context.Context, cfg *config.Config, app *database.App) (*gin.Engine, func()) {
 	if logx.IsDebug() {
 		gin.SetMode(gin.DebugMode)
 	} else {
@@ -52,11 +54,21 @@ func Setup(cfg *config.Config, app *database.App) *gin.Engine {
 
 	opSession := opsvc.NewSessionStore(app.Redis)
 	opStatStore := opsvc.NewStatStore(app.Redis, app.Stores.OpenAPIStat)
+	opAppCache := opsvc.NewAppCache(app.Stores.OpenApp, app.Redis)
 	opQuotaStore := opsvc.NewQuotaStore(app.Redis, app.Stores.OpenApp)
 	opStatSync := opsvc.NewStatSync(opStatStore, opQuotaStore)
-	opStatSync.Start(context.Background())
-
-	opService := opsvc.NewService(app.Stores.OpenApp, app.Stores.OpenAPIStat, app.Stores.OpenAPIAction, opStatStore, opQuotaStore, opSession)
+	opStatSync.Start(ctx)
+	opCallLogs := opsvc.NewCallLogBuffer(app.Stores.OpenAPIStat)
+	opCallLogs.Start(ctx)
+	if opStatStore.Enabled() {
+		log.Println("[openplatform] stat store: redis hourly buckets, sync to mysql at :05 each hour")
+		log.Println("[openplatform] quota store: redis real-time deduct/calls, mysql flushed every 2m + hourly stat sync")
+	} else {
+		log.Println("[openplatform] stat store: mysql direct fallback (enable REDIS_ENABLE for cluster)")
+	}
+	log.Println("[openplatform] call log: async buffer batch insert to mysql")
+	log.Println("[openplatform] app meta cache: local TTL + redis, auth path avoids per-request open_apps SELECT")
+	opService := opsvc.NewService(app.Stores.OpenApp, app.Stores.OpenAPIStat, app.Stores.OpenAPIAction, opStatStore, opQuotaStore, opSession, opCallLogs, opAppCache)
 
 	go func() {
 		t := time.Now()
@@ -82,7 +94,13 @@ func Setup(cfg *config.Config, app *database.App) *gin.Engine {
 
 	registerLocalStatic(r, cfg, app)
 
-	return r
+	return r, func() {
+		// ctx 已取消：先等后台协程排空各自缓冲，再 Flush 兜底。
+		opCallLogs.Wait()
+		opCallLogs.Flush()
+		opStatSync.Wait()
+		opStatSync.Flush()
+	}
 }
 
 func registerLocalStatic(r *gin.Engine, cfg *config.Config, app *database.App) {

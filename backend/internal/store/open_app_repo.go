@@ -72,22 +72,31 @@ func (r *OpenAppRepository) DeleteByIDs(ctx context.Context, ids []string) error
 	return r.DB.WithContext(ctx).Delete(&model.OpenApp{}, ids).Error
 }
 
+// TryDeductQuota 无 Redis 降级：预扣余额并同时 +1 累计调用（一条 UPDATE，成功路径无需 Confirm）。
 func (r *OpenAppRepository) TryDeductQuota(ctx context.Context, appID string) (bool, error) {
 	res := r.DB.WithContext(ctx).Model(&model.OpenApp{}).
 		Where("app_id = ? AND total_quota > 0", appID).
-		UpdateColumn("total_quota", gorm.Expr("total_quota - 1"))
+		Updates(map[string]interface{}{
+			"total_quota": gorm.Expr("total_quota - 1"),
+			"total_calls": gorm.Expr("total_calls + 1"),
+		})
 	if res.Error != nil {
 		return false, res.Error
 	}
 	return res.RowsAffected > 0, nil
 }
 
+// RefundQuota 无 Redis 降级：退还余额并回滚预扣时已 +1 的累计调用。
 func (r *OpenAppRepository) RefundQuota(ctx context.Context, appID string) error {
 	return r.DB.WithContext(ctx).Model(&model.OpenApp{}).
 		Where("app_id = ?", appID).
-		UpdateColumn("total_quota", gorm.Expr("total_quota + 1")).Error
+		Updates(map[string]interface{}{
+			"total_quota": gorm.Expr("total_quota + 1"),
+			"total_calls": gorm.Expr("total_calls - 1"),
+		}).Error
 }
 
+// ConfirmCall 保留兼容；无 Redis 路径已在 TryDeductQuota 合并 +calls，请求成功时不再调用。
 func (r *OpenAppRepository) ConfirmCall(ctx context.Context, appID string) error {
 	return r.DB.WithContext(ctx).Model(&model.OpenApp{}).
 		Where("app_id = ?", appID).
@@ -98,6 +107,23 @@ func (r *OpenAppRepository) SetQuotaBalance(ctx context.Context, appID string, b
 	return r.DB.WithContext(ctx).Model(&model.OpenApp{}).
 		Where("app_id = ?", appID).
 		UpdateColumn("total_quota", balance).Error
+}
+
+// SetQuotaAndCalls 一次 UPDATE 刷回余额与/或累计调用（Redis 定时同步用，非请求路径）。
+func (r *OpenAppRepository) SetQuotaAndCalls(ctx context.Context, appID string, balance *int, totalCalls *int64) error {
+	if balance == nil && totalCalls == nil {
+		return nil
+	}
+	updates := make(map[string]interface{}, 2)
+	if balance != nil {
+		updates["total_quota"] = *balance
+	}
+	if totalCalls != nil {
+		updates["total_calls"] = *totalCalls
+	}
+	return r.DB.WithContext(ctx).Model(&model.OpenApp{}).
+		Where("app_id = ?", appID).
+		Updates(updates).Error
 }
 
 func (r *OpenAppRepository) IncrTotalCalls(ctx context.Context, appID string, delta int64) error {
@@ -187,6 +213,14 @@ func (r *OpenAPIStatRepository) ListCallLogs(ctx context.Context, pq PageQuery, 
 
 func (r *OpenAPIStatRepository) RecordCallLog(ctx context.Context, log *model.OpenAPICallLog) error {
 	return r.DB.WithContext(ctx).Create(log).Error
+}
+
+// RecordCallLogsBatch 批量写入调用明细（异步缓冲 flush 用）。
+func (r *OpenAPIStatRepository) RecordCallLogsBatch(ctx context.Context, logs []*model.OpenAPICallLog) error {
+	if len(logs) == 0 {
+		return nil
+	}
+	return r.DB.WithContext(ctx).CreateInBatches(logs, len(logs)).Error
 }
 
 // RecordCallStatDirect 无 Redis 时的降级：直接写入日统计。

@@ -33,8 +33,8 @@ func (s *Service) handleBusiness(ctx context.Context, app *model.OpenApp, action
 		app.AppID, action, truncate(string(plain), 1000))
 	result, err := h(ctx, app, plain)
 	if err != nil {
-		logx.Infof("[openplatform] business <<< app=%s action=%s failed err=%v",
-			app.AppID, action, err)
+		logx.Infof("[openplatform] business <<< app=%s action=%s failed err=%s",
+			app.AppID, action, logx.TruncateForLog(err.Error(), 0))
 		return nil, err
 	}
 	logx.Infof("[openplatform] business <<< app=%s action=%s resp=%s",

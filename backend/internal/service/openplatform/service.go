@@ -1,4 +1,4 @@
-﻿package openplatform
+package openplatform
 
 import (
 	"context"
@@ -25,7 +25,7 @@ const (
 	DefaultVersion        = "V1.0"
 )
 
-// GatewayRequest å¼æ¾å¹³å°ç½å³è¯·æ±åæ°ï¼form-urlencodedï¼ã?
+// GatewayRequest 开放平台网关请求参数（form-urlencoded）。
 type GatewayRequest struct {
 	Action     string
 	AppID      string
@@ -39,7 +39,7 @@ type GatewayRequest struct {
 	ReqTime    string
 }
 
-// GatewayResponse å¼æ¾å¹³å°ç½å³ååºã?
+// GatewayResponse 开放平台网关响应。
 type GatewayResponse struct {
 	Code    int    `json:"code"`
 	Message string `json:"message"`
@@ -54,10 +54,12 @@ type Service struct {
 	statStore  *StatStore
 	quotaStore *QuotaStore
 	session    *SessionStore
+	callLogs   *CallLogBuffer
+	appCache   *AppCache
 }
 
-func NewService(apps *store.OpenAppRepository, stats *store.OpenAPIStatRepository, actions *store.OpenAPIActionRepository, statStore *StatStore, quotaStore *QuotaStore, session *SessionStore) *Service {
-	return &Service{apps: apps, stats: stats, actions: actions, statStore: statStore, quotaStore: quotaStore, session: session}
+func NewService(apps *store.OpenAppRepository, stats *store.OpenAPIStatRepository, actions *store.OpenAPIActionRepository, statStore *StatStore, quotaStore *QuotaStore, session *SessionStore, callLogs *CallLogBuffer, appCache *AppCache) *Service {
+	return &Service{apps: apps, stats: stats, actions: actions, statStore: statStore, quotaStore: quotaStore, session: session, callLogs: callLogs, appCache: appCache}
 }
 
 func (s *Service) ParseForm(params map[string]string) GatewayRequest {
@@ -97,13 +99,17 @@ func (s *Service) Handle(ctx context.Context, req GatewayRequest, clientIP strin
 			Message:  truncate(msg, 500),
 			ClientIP: clientIP,
 		}
-		_ = s.stats.RecordCallLog(ctx, callLog)
+		if s.callLogs != nil {
+			s.callLogs.Enqueue(callLog)
+		} else {
+			_ = s.stats.RecordCallLog(ctx, callLog)
+		}
 		_ = s.statStore.Record(ctx, req.AppID, req.Action, success)
 	}
 	if err != nil {
 		errResp := BuildGatewayErrorResponse(err)
 		logx.Infof("[openplatform] <<< app=%s action=%s success=false duration=%dms err=%s code=%d decoy=%v",
-			req.AppID, req.Action, duration, msg, errResp.Code, isDecoyResponse(errResp))
+			req.AppID, req.Action, duration, logx.TruncateForLog(msg, 0), errResp.Code, isDecoyResponse(errResp))
 		return errResp, nil
 	}
 	logx.Infof("[openplatform] <<< app=%s action=%s success=true duration=%dms code=%d has_data=%v",
@@ -233,7 +239,7 @@ func (s *Service) verifySign(ctx context.Context, req GatewayRequest) (*model.Op
 	if req.SignMethod != "" && req.SignMethod != crypto.SignMethodA2MD5 {
 		return nil, errors.New("unsupported sign_method")
 	}
-	app, err := s.apps.GetByAppID(ctx, req.AppID)
+	app, err := s.getApp(ctx, req.AppID)
 	if err != nil {
 		return nil, errors.New("app not found or disabled")
 	}
@@ -256,7 +262,7 @@ func (s *Service) verifySign(ctx context.Context, req GatewayRequest) (*model.Op
 
 type quotaCtxKey struct{}
 
-// isHandshakeAction æ¡æç±»æ¥å£ï¼ä¸è®¡è´¹ãä¸çº³å¥è°ç¨æ¬¡æ°ç»è®¡ã?
+// isHandshakeAction 握手类接口：不计费、不纳入调用次数统计。
 func isHandshakeAction(action string) bool {
 	return action == ActionGetPublicKey || action == ActionCreateSecretKey
 }
@@ -298,23 +304,37 @@ func (s *Service) settleQuota(ctx context.Context, action string, success bool) 
 	if appID == "" || !shouldChargeQuota(action) {
 		return
 	}
+	// Redis 路径：请求只碰 Redis；MySQL 由 StatSync 低频批量刷回。
 	if s.quotaStore != nil && s.quotaStore.Enabled() {
 		if success {
-			_ = s.apps.IncrTotalCalls(ctx, appID, 1)
-			_ = s.quotaStore.FlushBalanceToDB(ctx, appID)
+			_ = s.quotaStore.IncrCalls(ctx, appID)
 		} else {
 			_ = s.quotaStore.Refund(ctx, appID)
 		}
 		return
 	}
-	if success {
-		_ = s.apps.ConfirmCall(ctx, appID)
-		return
+	// 无 Redis 降级：预扣时已合并扣余额+calls；成功无需再 UPDATE，失败退还。
+	if !success {
+		_ = s.apps.RefundQuota(ctx, appID)
 	}
-	_ = s.apps.RefundQuota(ctx, appID)
 }
 
-// SyncQuotaToRedis ç®¡çç«¯è°æ´éé¢ååæ­¥ Redis ä½é¢ã?
+// getApp 优先走 AppCache，避免鉴权热点每请求 SELECT open_apps。
+func (s *Service) getApp(ctx context.Context, appID string) (*model.OpenApp, error) {
+	if s.appCache != nil {
+		return s.appCache.Get(ctx, appID)
+	}
+	return s.apps.GetByAppID(ctx, appID)
+}
+
+// InvalidateAppCache 密钥/状态/删除后失效元数据缓存。
+func (s *Service) InvalidateAppCache(ctx context.Context, appIDs ...string) {
+	if s.appCache != nil {
+		s.appCache.Invalidate(ctx, appIDs...)
+	}
+}
+
+// SyncQuotaToRedis 管理端调整配额后同步 Redis 余额。
 func (s *Service) SyncQuotaToRedis(ctx context.Context, appID string, balance int) error {
 	if s.quotaStore == nil {
 		return nil
@@ -322,7 +342,7 @@ func (s *Service) SyncQuotaToRedis(ctx context.Context, appID string, balance in
 	return s.quotaStore.SyncBalanceFromDB(ctx, appID, balance)
 }
 
-// CreateApp åå»ºå¼æ¾å¹³å°åºç¨ï¼è¿åå«ç§é¥çå®æ´ä¿¡æ¯ï¼ä»åå»ºæ¶æ´é²ç§é¥ï¼ã?
+// CreateApp 创建开放平台应用，返回含私钥的完整信息（仅创建时暴露私钥）。
 func (s *Service) CreateApp(ctx context.Context, name string, totalQuota int, remark string) (*model.OpenApp, string, error) {
 	privPEM, pubPEM, err := crypto.GenerateRSAKeyPair()
 	if err != nil {
@@ -350,8 +370,9 @@ func (s *Service) CreateApp(ctx context.Context, name string, totalQuota int, re
 		return nil, "", err
 	}
 	_ = s.SyncQuotaToRedis(ctx, app.AppID, app.TotalQuota)
+	s.InvalidateAppCache(ctx, app.AppID)
 	logx.Infof("[openplatform] app created app_id=%s name=%s quota=%d", app.AppID, app.AppName, app.TotalQuota)
-	// appSecret = RSA ç§é¥ base64(DER)ï¼å®¢æ·ç«¯ç¨äº RSA å è§£å¯?
+	// appSecret = RSA 私钥 base64(DER)，客户端用于 RSA 加解密。
 	appSecret := crypto.StripPEMHeaders(privPEM)
 	return app, appSecret, nil
 }
@@ -375,6 +396,7 @@ func (s *Service) RegenerateKeys(ctx context.Context, id int64) (*model.OpenApp,
 	if err := s.apps.Save(ctx, app); err != nil {
 		return nil, "", err
 	}
+	s.InvalidateAppCache(ctx, app.AppID)
 	logx.Infof("[openplatform] app keys regenerated app_id=%s id=%d", app.AppID, id)
 	return app, crypto.StripPEMHeaders(privPEM), nil
 }

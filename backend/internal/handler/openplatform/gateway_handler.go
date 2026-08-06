@@ -40,6 +40,6 @@ func (h *GatewayHandler) Gateway(c *gin.Context) {
 		req.Action, req.AppID, len(req.Token), len(req.Data))
 	resp, _ := h.svc.Handle(c.Request.Context(), req, c.ClientIP())
 	logx.Infof("[openplatform][gateway] response action=%s code=%d message=%s has_data=%v",
-		req.Action, resp.Code, resp.Message, resp.Data != nil)
+		req.Action, resp.Code, logx.TruncateForLog(resp.Message, 0), resp.Data != nil)
 	c.JSON(http.StatusOK, resp)
 }

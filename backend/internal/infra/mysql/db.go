@@ -48,9 +48,20 @@ func Init(cfg Config) (*DB, bool, error) {
 		}
 		if cfg.MaxOpenConns > 0 {
 			sqlDB.SetMaxOpenConns(cfg.MaxOpenConns)
+		} else {
+			// database/sql 默认 0=无限制，显式兜底避免打满 MySQL。
+			sqlDB.SetMaxOpenConns(25)
 		}
 		if cfg.MaxIdleConns > 0 {
 			sqlDB.SetMaxIdleConns(cfg.MaxIdleConns)
+		} else {
+			sqlDB.SetMaxIdleConns(10)
+		}
+		if cfg.ConnMaxLifetime > 0 {
+			sqlDB.SetConnMaxLifetime(cfg.ConnMaxLifetime)
+		}
+		if cfg.ConnMaxIdleTime > 0 {
+			sqlDB.SetConnMaxIdleTime(cfg.ConnMaxIdleTime)
 		}
 		global = DB{DB: db}
 		initialized = true

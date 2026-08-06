@@ -134,6 +134,7 @@ func (h *AdminHandler) Update(c *gin.Context) {
 		response.Fail(c, 500, err.Error())
 		return
 	}
+	h.svc.InvalidateAppCache(c.Request.Context(), item.AppID)
 	if patch.TotalQuota != nil {
 		_ = h.svc.SyncQuotaToRedis(c.Request.Context(), item.AppID, item.TotalQuota)
 	}
@@ -146,10 +147,18 @@ func (h *AdminHandler) Delete(c *gin.Context) {
 		response.Fail(c, 400, err.Error())
 		return
 	}
+	appIDs := make([]string, 0, len(ids))
+	for _, id := range ids {
+		item, err := h.apps.GetByID(c.Request.Context(), id)
+		if err == nil && item != nil && item.AppID != "" {
+			appIDs = append(appIDs, item.AppID)
+		}
+	}
 	if err := h.apps.DeleteByIDs(c.Request.Context(), ids); err != nil {
 		response.Fail(c, 500, err.Error())
 		return
 	}
+	h.svc.InvalidateAppCache(c.Request.Context(), appIDs...)
 	response.OK(c, nil)
 }
 
