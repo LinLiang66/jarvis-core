@@ -151,3 +151,37 @@ func (r *SysFileRepository) ListByPathPrefix(ctx context.Context, storageID int6
 		Find(&rows).Error
 	return rows, err
 }
+
+// GetByPath 按存储与完整 path 取单条记录。
+func (r *SysFileRepository) GetByPath(ctx context.Context, storageID int64, path string) (*model.SysFile, error) {
+	path = normalizeStoragePath(path)
+	var row model.SysFile
+	err := r.DB.WithContext(ctx).
+		Where("storage_id = ? AND path = ?", storageID, path).
+		First(&row).Error
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+// ListDirsByParent 列出某父路径下的直接子目录。
+func (r *SysFileRepository) ListDirsByParent(ctx context.Context, storageID int64, parentPath string) ([]model.SysFile, error) {
+	parentPath = normalizeStoragePath(parentPath)
+	var rows []model.SysFile
+	err := r.DB.WithContext(ctx).
+		Where("storage_id = ? AND parent_path = ? AND type = ?", storageID, parentPath, model.FileTypeDir).
+		Order("original_name asc").
+		Find(&rows).Error
+	return rows, err
+}
+
+// CountByParentPath 统计某父路径下的直接子项数量（文件+目录）。
+func (r *SysFileRepository) CountByParentPath(ctx context.Context, storageID int64, parentPath string) (int64, error) {
+	parentPath = normalizeStoragePath(parentPath)
+	var n int64
+	err := r.DB.WithContext(ctx).Model(&model.SysFile{}).
+		Where("storage_id = ? AND parent_path = ?", storageID, parentPath).
+		Count(&n).Error
+	return n, err
+}

@@ -90,7 +90,8 @@ func Setup(ctx context.Context, cfg *config.Config, app *database.App) (*gin.Eng
 	system.Register(secured, app, cfg)
 	schedh.New(cfg).Register(secured.Group("/scheduler"))
 
-	schedulerclient.StartDefault(context.Background(), schedulerclient.ConfigFromEnv())
+	fileStorage := storagesvc.NewService(cfg, app.Stores)
+	schedulerclient.StartDefault(context.Background(), schedulerclient.ConfigFromEnv(), fileStorage)
 
 	registerLocalStatic(r, cfg, app)
 

@@ -126,6 +126,14 @@ func (s *Stores) JobExistsByNameOrHandler(ctx context.Context, name, handler str
 	return count > 0, err
 }
 
+func (s *Stores) JobExistsByName(ctx context.Context, name string) (bool, error) {
+	var count int64
+	err := s.DB.WithContext(ctx).Model(&model.JobDefinition{}).
+		Where("name = ?", name).
+		Count(&count).Error
+	return count > 0, err
+}
+
 func (s *Stores) UpdateJob(ctx context.Context, job *model.JobDefinition) error {
 	return s.DB.WithContext(ctx).Save(job).Error
 }
