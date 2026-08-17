@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
  * 顶部右侧工具栏
- * 包含：全屏、暗黑模式、通知、设置、用户下拉
+ * 包含：菜单搜索、全屏、暗黑模式、通知、设置、用户下拉
  */
 import { Icon } from '@iconify/vue'
 import { useFullscreen } from '@vueuse/core'
 import { Dialog } from 'gi-component'
+import MenuSearch from './Search.vue'
 import { openAppNoticeDrawer } from '@/components/AppNoticeDrawer/open'
 import { openAppSettingDrawer } from '@/components/AppSettingDrawer/open'
 import { appConfig } from '@/config'
@@ -36,6 +37,7 @@ async function handleLogout() {
 
 <template>
   <el-space :size="8">
+    <MenuSearch />
     <el-space :size="4">
       <el-tooltip v-if="!isXs" :content="isFullscreen ? '退出全屏' : '全屏'">
         <el-button class="g-square-button" type="primary" text circle @click="toggleFullscreen">
