@@ -92,6 +92,8 @@ func Setup(ctx context.Context, cfg *config.Config, app *database.App) (*gin.Eng
 
 	fileStorage := storagesvc.NewService(cfg, app.Stores)
 	schedulerclient.StartDefault(context.Background(), schedulerclient.ConfigFromEnv(), fileStorage)
+	// seed 直写 job_definition 后 POST reload，通知调度引擎挂 cron（与 SCHEDULER_ENABLE 无关）。
+	schedulerclient.SeedAllJobsFromEnvAsync()
 
 	registerLocalStatic(r, cfg, app)
 

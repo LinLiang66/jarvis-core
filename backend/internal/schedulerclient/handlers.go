@@ -21,7 +21,7 @@ func RegisterStatSyncHandler(c *Client) {
 
 // RegisterDemoHelloHandler 注册 demo.hello 示例任务处理器。
 func RegisterDemoHelloHandler(c *Client) {
-	c.RegisterHandler("demo.hello", func(ctx context.Context, params string) (string, error) {
+	c.RegisterHandler(HandlerDemoHello, func(ctx context.Context, params string) (string, error) {
 		now := time.Now().Format(time.RFC3339)
 		logx.Infof("[schedulerclient] demo.hello executed at=%s params=%s", now, params)
 		return fmt.Sprintf(`{"ok":true,"message":"hello at %s"}`, now), nil

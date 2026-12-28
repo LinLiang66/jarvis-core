@@ -27,6 +27,8 @@ func (h *Handler) Register(rg *gin.RouterGroup) {
 	rg.PUT("/jobs/:id", h.UpdateJob)
 	rg.DELETE("/jobs/:id", h.DeleteJob)
 	rg.POST("/jobs/:id/trigger", h.TriggerJob)
+	// seed 直写 job_definition 后通知引擎挂/卸 cron，不改库行。
+	rg.POST("/jobs/:id/reload", h.ReloadJob)
 	rg.GET("/instances", h.ListInstances)
 	rg.GET("/instances/:id", h.GetInstance)
 	rg.GET("/instances/:id/logs", h.ListLogs)
@@ -150,6 +152,25 @@ func (h *Handler) TriggerJob(c *gin.Context) {
 		return
 	}
 	response.OK(c, inst)
+}
+
+func (h *Handler) ReloadJob(c *gin.Context) {
+	id, err := parseID(c)
+	if err != nil {
+		response.Fail(c, 400, err.Error())
+		return
+	}
+	job, err := h.stores.GetJob(c.Request.Context(), id)
+	if service.IsNotFound(err) {
+		response.Fail(c, 404, "任务不存在")
+		return
+	}
+	if err != nil {
+		response.Fail(c, 500, err.Error())
+		return
+	}
+	h.engine.ReloadJob(c.Request.Context(), job)
+	response.OK(c, job)
 }
 
 func (h *Handler) ListInstances(c *gin.Context) {
